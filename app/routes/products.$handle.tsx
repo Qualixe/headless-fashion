@@ -196,7 +196,7 @@ export default function Product() {
 }
 
 const RECOMMENDED_PRODUCTS_QUERY = `#graphql
-  fragment RecommendedProduct on Product {
+  fragment ProductRecommendationItem on Product {
     id
     title
     handle
