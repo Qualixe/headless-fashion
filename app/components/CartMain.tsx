@@ -49,20 +49,19 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
   const cartHasItems = cart?.totalQuantity ? cart.totalQuantity > 0 : false;
   const childrenMap = getLineItemChildrenMap(cart?.lines?.nodes ?? []);
 
-  return (
+ return (
     <section
-      className={className}
+      className="flex !m-0 !p-0 flex-col h-full overflow-hidden"
       aria-label={layout === 'page' ? 'Cart page' : 'Cart drawer'}
     >
       <CartEmpty hidden={linesCount} layout={layout} />
-      <div className="cart-details">
+      <div className="flex flex-col h-full min-h-0">
         <p id="cart-lines" className="sr-only">
           Line items
         </p>
-        <div>
-          <ul aria-labelledby="cart-lines">
+        <div className="flex-1 overflow-y-auto min-h-0 px-4">
+          <ul aria-labelledby="cart-lines" className="divide-y divide-gray-200">
             {(cart?.lines?.nodes ?? []).map((line) => {
-              // we do not render non-parent lines at the root of the cart
               if (
                 'parentRelationship' in line &&
                 line.parentRelationship?.parent
@@ -80,7 +79,11 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
             })}
           </ul>
         </div>
-        {cartHasItems && <CartSummary cart={cart} layout={layout} />}
+        {cartHasItems && (
+          <div className="flex-shrink-0">
+            <CartSummary cart={cart} layout={layout} />
+          </div>
+        )}
       </div>
     </section>
   );
@@ -94,14 +97,17 @@ function CartEmpty({
 }) {
   const {close} = useAside();
   return (
-    <div hidden={hidden}>
-      <br />
-      <p>
+    <div hidden={hidden} className="flex flex-col items-center justify-center py-16 px-6 text-center">
+      <p className="text-gray-600 mb-4">
         Looks like you haven&rsquo;t added anything yet, let&rsquo;s get you
         started!
       </p>
-      <br />
-      <Link to="/collections" onClick={close} prefetch="viewport">
+      <Link
+        to="/collections"
+        onClick={close}
+        prefetch="viewport"
+        className="text-sm font-medium underline hover:no-underline"
+      >
         Continue shopping →
       </Link>
     </div>

@@ -1,6 +1,6 @@
 import {Await, useLoaderData, Link} from 'react-router';
 import type {Route} from './+types/_index';
-import {Suspense} from 'react';
+import {Suspense, useState, useEffect} from 'react';
 import {Image} from '@shopify/hydrogen';
 import type {
   FeaturedCollectionFragment,
@@ -9,9 +9,15 @@ import type {
 import {ProductItem} from '~/components/ProductItem';
 import {MockShopNotice} from '~/components/MockShopNotice';
 
+import {HeroSlider, HERO_SLIDES_QUERY} from '~/components/HeroSlider';
+
 export const meta: Route.MetaFunction = () => {
   return [{title: 'Hydrogen | Home'}];
 };
+
+import {Newsletter} from '~/components/Newsletter';
+
+import {CategorySection, CATEGORY_PRODUCTS_QUERY} from '~/components/CategorySection';
 
 export async function loader(args: Route.LoaderArgs) {
   // Start fetching non-critical data without blocking time to first byte
@@ -28,14 +34,27 @@ export async function loader(args: Route.LoaderArgs) {
  * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
  */
 async function loadCriticalData({context}: Route.LoaderArgs) {
-  const [{collections}] = await Promise.all([
+  const [{collections}, {metaobjects}, newArrivals, bestSellers] = await Promise.all([
     context.storefront.query(FEATURED_COLLECTION_QUERY),
+    context.storefront.query(HERO_SLIDES_QUERY),
+
+    context.storefront.query(CATEGORY_PRODUCTS_QUERY, {
+      variables: {handle: 'new-arrivals'},
+    }),
+    context.storefront.query(CATEGORY_PRODUCTS_QUERY, {
+      variables: {handle: 'best-sellers'},
+    }),
+    
+
     // Add other queries here, so that they are loaded in parallel
   ]);
 
   return {
     isShopLinked: Boolean(context.env.PUBLIC_STORE_DOMAIN),
     featuredCollection: collections.nodes[0],
+    heroSlides: metaobjects.nodes,
+    newArrivals: newArrivals.collection,
+    bestSellers: bestSellers.collection,
   };
 }
 
@@ -63,11 +82,15 @@ export default function Homepage() {
   return (
     <div className="home">
       {data.isShopLinked ? null : <MockShopNotice />}
-      <FeaturedCollection collection={data.featuredCollection} />
-      <RecommendedProducts products={data.recommendedProducts} />
+      <HeroSlider slides={data.heroSlides} />
+      <CategorySection title="New Arrivals" collection={data.newArrivals} />
+      <CategorySection title="Best Sellers" collection={data.bestSellers} />
+      <Newsletter />
     </div>
   );
 }
+
+
 
 function FeaturedCollection({
   collection,
@@ -175,3 +198,6 @@ const RECOMMENDED_PRODUCTS_QUERY = `#graphql
     }
   }
 ` as const;
+
+
+

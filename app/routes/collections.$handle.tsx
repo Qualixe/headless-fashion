@@ -1,100 +1,177 @@
-import {redirect, useLoaderData} from 'react-router';
+import {redirect, useLoaderData, useSearchParams, Link} from 'react-router';
 import type {Route} from './+types/collections.$handle';
-import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
-import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
+import {getPaginationVariables, Analytics, Money} from '@shopify/hydrogen';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
-import {ProductItem} from '~/components/ProductItem';
-import type {ProductItemFragment} from 'storefrontapi.generated';
+
+import {CollectionFilters} from '~/components/CollectionFilters';
+import {SortDropdown} from '~/components/SortDropdown';
+import {CollectionProductCard as ProductCard} from '~/components/CollectionProductCard';
+
+import {useState} from 'react';
+import {SlidersHorizontal, X} from 'lucide-react';
+
+import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 
 export const meta: Route.MetaFunction = ({data}) => {
-  return [{title: `Hydrogen | ${data?.collection.title ?? ''} Collection`}];
+  return [{title: `${data?.collection.title ?? ''} Collection`}];
 };
 
 export async function loader(args: Route.LoaderArgs) {
-  // Start fetching non-critical data without blocking time to first byte
-  const deferredData = loadDeferredData(args);
-
-  // Await the critical data required to render initial state of the page
   const criticalData = await loadCriticalData(args);
-
-  return {...deferredData, ...criticalData};
+  return {...criticalData};
 }
 
-/**
- * Load data necessary for rendering content above the fold. This is the critical data
- * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
- */
 async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const {handle} = params;
   const {storefront} = context;
-  const paginationVariables = getPaginationVariables(request, {
-    pageBy: 8,
-  });
-
+  const url = new URL(request.url);
   if (!handle) {
     throw redirect('/collections');
   }
 
-  const [{collection}] = await Promise.all([
-    storefront.query(COLLECTION_QUERY, {
-      variables: {handle, ...paginationVariables},
-      // Add other queries here, so that they are loaded in parallel
-    }),
-  ]);
+  const paginationVariables = getPaginationVariables(request, {
+    pageBy: 12,
+  });
 
-  if (!collection) {
-    throw new Response(`Collection ${handle} not found`, {
-      status: 404,
+  const filters: any[] = [];
+
+  const minPrice = url.searchParams.get('minPrice');
+  const maxPrice = url.searchParams.get('maxPrice');
+  if (minPrice || maxPrice) {
+    filters.push({
+      price: {
+        min: minPrice ? parseFloat(minPrice) : undefined,
+        max: maxPrice ? parseFloat(maxPrice) : undefined,
+      },
     });
   }
 
-  // The API handle might be localized, so redirect to the localized handle
+  const sizes = url.searchParams.getAll('size');
+  sizes.forEach((size) => {
+    filters.push({variantOption: {name: 'Size', value: size}});
+  });
+
+  const colors = url.searchParams.getAll('color');
+  colors.forEach((color) => {
+    filters.push({variantOption: {name: 'Color', value: color}});
+  });
+
+  const sortKeyParam = url.searchParams.get('sort') || 'BEST_SELLING';
+
+  const {collection} = await storefront.query(COLLECTION_QUERY, {
+    variables: {
+      handle,
+      filters,
+      sortKey: sortKeyParam as any,
+      ...paginationVariables,
+    },
+  });
+
+  if (!collection) {
+    throw new Response(`Collection ${handle} not found`, {status: 404});
+  }
+
   redirectIfHandleIsLocalized(request, {handle, data: collection});
 
-  return {
-    collection,
-  };
-}
-
-/**
- * Load data for rendering content below the fold. This data is deferred and will be
- * fetched after the initial page load. If it's unavailable, the page should still 200.
- * Make sure to not throw any errors here, as it will cause the page to 500.
- */
-function loadDeferredData({context}: Route.LoaderArgs) {
-  return {};
+  return {collection};
 }
 
 export default function Collection() {
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const {collection} = useLoaderData<typeof loader>();
+  const [hasInteracted, setHasInteracted] = useState(false);
+
+  const openFilters = () => {
+    setHasInteracted(true);
+    setShowMobileFilters(true);
+  };
+
+  const closeFilters = () => {
+    setShowMobileFilters(false);
+  };
 
   return (
-    <div className="collection">
-      <h1>{collection.title}</h1>
-      <p className="collection-description">{collection.description}</p>
-      <PaginatedResourceSection<ProductItemFragment>
-        connection={collection.products}
-        resourcesClassName="products-grid"
-      >
-        {({node: product, index}) => (
-          <ProductItem
-            key={product.id}
-            product={product}
-            loading={index < 8 ? 'eager' : undefined}
-          />
-        )}
-      </PaginatedResourceSection>
-      <Analytics.CollectionView
-        data={{
-          collection: {
-            id: collection.id,
-            handle: collection.handle,
-          },
-        }}
-      />
-    </div>
+    
+    <section className="md:px-6 py-12">
+        <div className='container m-auto px-2'>
+            <h1 className="text-3xl !mt-0 font-semibold mb-2">{collection.title}</h1>
+            <p className="text-gray-600 mb-6">{collection.description}</p>
+
+            {/* Top row: All Products (left) + Sort (right) */}
+            <div className="flex justify-between items-center mb-4 pb-4 border-b border-gray-200">
+                <div className="w-full flex justify-between items-center gap-3">
+                <button
+                    onClick={openFilters}
+                    aria-label="Open filters"
+                    className="md:hidden border border-black px-4 py-2 text-sm uppercase tracking-wide"
+                >
+                    <SlidersHorizontal size={20} strokeWidth={1.5} />
+                </button>
+                <p className="text-sm text-gray-600">
+                    {collection.products.nodes.length} Products
+                </p>
+                <SortDropdown />
+                </div>
+            </div>
+
+            {/* Bottom row: Filter sidebar + Product grid */}
+            {collection.products.nodes.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 text-center">
+                    <p className="text-lg font-medium text-gray-800 mb-2">
+                    No products found
+                    </p>
+                    <p className="text-sm text-gray-500">
+                    There are currently no products in this collection.
+                    </p>
+                </div>
+                ) : (
+                <div className="flex flex-col md:flex-row gap-8">
+                    <div className="hidden md:block md:w-64 flex-shrink-0">
+                    <CollectionFilters filters={collection.products.filters} />
+                    </div>
+
+                    <div
+                    className={`fixed inset-0 z-50 md:hidden ${hasInteracted ? 'transition-opacity duration-300' : ''} ${
+                        showMobileFilters ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+                    }`}
+                    >
+                    <div className="absolute inset-0 bg-black/50" onClick={closeFilters} />
+                    <div
+                        className={`absolute right-0 top-0 h-full w-80 max-w-full bg-white p-6 overflow-y-auto ${hasInteracted ? 'transition-transform duration-300 ease-in-out' : ''} ${
+                        showMobileFilters ? 'translate-x-0' : 'translate-x-full'
+                        }`}
+                    >
+                        <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-lg font-semibold">Filters</h2>
+                        <button onClick={closeFilters} aria-label="Close">
+                            <X size={24} strokeWidth={1.5} />
+                        </button>
+                        </div>
+                        <CollectionFilters filters={collection.products.filters} />
+                    </div>
+                    </div>
+
+                    <div className="flex-1">
+                    <PaginatedResourceSection
+                        connection={collection.products}
+                        resourcesClassName="grid grid-cols-2 md:grid-cols-3 gap-4"
+                    >
+                        {({node: product}) => <ProductCard key={product.id} product={product} />}
+                    </PaginatedResourceSection>
+                    </div>
+                </div>
+                )}
+
+            <Analytics.CollectionView
+                data={{
+                collection: {id: collection.id, handle: collection.handle},
+                }}
+            />
+        </div>
+    </section>
   );
 }
+
 
 const PRODUCT_ITEM_FRAGMENT = `#graphql
   fragment MoneyProductItem on MoneyV2 {
@@ -120,10 +197,14 @@ const PRODUCT_ITEM_FRAGMENT = `#graphql
         ...MoneyProductItem
       }
     }
+    compareAtPriceRange {
+      minVariantPrice {
+        ...MoneyProductItem
+      }
+    }
   }
 ` as const;
 
-// NOTE: https://shopify.dev/docs/api/storefront/2022-04/objects/collection
 const COLLECTION_QUERY = `#graphql
   ${PRODUCT_ITEM_FRAGMENT}
   query Collection(
@@ -134,6 +215,8 @@ const COLLECTION_QUERY = `#graphql
     $last: Int
     $startCursor: String
     $endCursor: String
+    $filters: [ProductFilter!]
+    $sortKey: ProductCollectionSortKeys
   ) @inContext(country: $country, language: $language) {
     collection(handle: $handle) {
       id
@@ -144,10 +227,23 @@ const COLLECTION_QUERY = `#graphql
         first: $first,
         last: $last,
         before: $startCursor,
-        after: $endCursor
+        after: $endCursor,
+        filters: $filters,
+        sortKey: $sortKey
       ) {
         nodes {
           ...ProductItem
+        }
+        filters {
+          id
+          label
+          type
+          values {
+            id
+            label
+            count
+            input
+          }
         }
         pageInfo {
           hasPreviousPage

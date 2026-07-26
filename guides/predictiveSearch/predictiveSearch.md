@@ -243,7 +243,6 @@ function SearchAside() {
   return (
     <Aside type="search" heading="SEARCH">
       <div className="predictive-search">
-        <br />
         <SearchFormPredictive>
           {({ fetchResults, goToSearch, inputRef }) => (
             <>
@@ -256,7 +255,7 @@ function SearchAside() {
                 type="search"
               />
               &nbsp;
-              <button onClick={goToSearch}>
+              <button onClick={goToSearch}> 
                 Search
               </button>
             </>

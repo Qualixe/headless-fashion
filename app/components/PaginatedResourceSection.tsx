@@ -16,45 +16,36 @@ export function PaginatedResourceSection<NodesType>({
   resourcesClassName?: string;
 }) {
   return (
-    <Pagination connection={connection}>
-      {({nodes, isLoading, PreviousLink, NextLink}) => {
-        const resourcesMarkup = nodes.map((node, index) =>
-          children({node, index}),
-        );
+          <Pagination connection={connection}>
+            {({nodes, isLoading, PreviousLink, NextLink}) => {
+              const resourcesMarkup = nodes.map((node, index) =>
+                children({node, index}),
+              );
 
-        return (
-          <div>
-            <PreviousLink>
-              {isLoading ? (
-                'Loading...'
-              ) : (
-                <span>
-                  <span aria-hidden="true">↑</span> Load previous
-                </span>
-              )}
-            </PreviousLink>
-            {resourcesClassName ? (
-              <div
-                aria-label={ariaLabel}
-                className={resourcesClassName}
-                role={ariaLabel ? 'region' : undefined}
-              >
-                {resourcesMarkup}
-              </div>
-            ) : (
-              resourcesMarkup
-            )}
-            <NextLink>
-              {isLoading ? (
-                'Loading...'
-              ) : (
+              return (
+        <div>
+          {resourcesClassName ? (
+            <div
+              aria-label={ariaLabel}
+              className={resourcesClassName}
+              role={ariaLabel ? 'region' : undefined}
+            >
+              {resourcesMarkup}
+            </div>
+          ) : (
+            resourcesMarkup
+          )}
+          <div className="flex justify-center mt-8">
+            <NextLink className="border border-black px-8 py-3 text-sm uppercase tracking-wide !text-black hover:bg-black hover:!text-white transition-colors">
+              {isLoading ? 'Loading...' : (
                 <span>
                   Load more <span aria-hidden="true">↓</span>
                 </span>
               )}
             </NextLink>
           </div>
-        );
+        </div>
+      );
       }}
     </Pagination>
   );
