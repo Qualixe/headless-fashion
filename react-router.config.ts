@@ -1,7 +1,6 @@
 import type {Config} from '@react-router/dev/config';
-import {vercelPreset} from '@vercel/react-router/vite';
+import {hydrogenPreset} from '@shopify/hydrogen/react-router-preset';
 
 export default {
-  ssr: true,
-  presets: [vercelPreset()],
+  presets: [hydrogenPreset()],
 } satisfies Config;

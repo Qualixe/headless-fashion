@@ -1,0 +1,9 @@
+name = "hydrogen-fashion"
+main = "./dist/server/index.js"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist/client"
+
+[vars]

@@ -39,10 +39,10 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
     context.storefront.query(HERO_SLIDES_QUERY),
 
     context.storefront.query(CATEGORY_PRODUCTS_QUERY, {
-      variables: {handle: 'new-arrivals'},
+      variables: {handle: 'bags'},
     }),
     context.storefront.query(CATEGORY_PRODUCTS_QUERY, {
-      variables: {handle: 'best-sellers'},
+      variables: {handle: 'frontpage'},
     }),
     
 

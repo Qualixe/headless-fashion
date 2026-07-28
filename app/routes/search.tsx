@@ -41,30 +41,41 @@ export default function SearchPage() {
   if (type === 'predictive') return null;
 
   return (
-    <div className="search">
-      <h1>Search</h1>
-      <SearchForm>
+    <section className="px-6 py-20">
+      <div className='container m-auto px-2'>
+        <h1 className="text-4xl font-semibold text-center !mb-5">Search</h1>
+
+     <div className='w-full flex justify-center'>
+       <SearchForm className='!w-full flex justify-center'>
         {({inputRef}) => (
-          <>
+          <div className="flex justify-center gap-2 w-full mx-auto mb-6">
             <input
               defaultValue={term}
               name="q"
-              placeholder="Search…"
+              placeholder="Search products..."
               ref={inputRef}
               type="search"
+              className="flex-1 !m-0 h-12 border border-gray-300 px-4 text-sm rounded focus:outline-none focus:ring-2 focus:ring-black/10 focus:border-black transition-shadow"
             />
-            &nbsp;
-            <button type="submit">Search</button>
-          </>
+            <button
+              type="submit"
+              className="h-12 px-6 bg-black text-white text-sm uppercase tracking-wide rounded hover:bg-gray-800 transition-colors"
+            >
+              Search
+            </button>
+          </div>
         )}
       </SearchForm>
-      {error && <p style={{color: 'red'}}>{error}</p>}
+     </div>
+
+      {error && <p className="text-red-600 text-center mb-8">{error}</p>}
+
       {!term || !result?.total ? (
         <SearchResults.Empty />
       ) : (
         <SearchResults result={result} term={term}>
           {({articles, pages, products, term}) => (
-            <div>
+            <div className="flex flex-col gap-12">
               <SearchResults.Products products={products} term={term} />
               <SearchResults.Pages pages={pages} term={term} />
               <SearchResults.Articles articles={articles} term={term} />
@@ -73,7 +84,8 @@ export default function SearchPage() {
         </SearchResults>
       )}
       <Analytics.SearchView data={{searchTerm: term, searchResults: result}} />
-    </div>
+      </div>
+    </section>
   );
 }
 
